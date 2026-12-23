@@ -991,7 +991,7 @@
         {
           name: "હલ્દી",
           dayDate: "સોમવાર, ૨૫ જાન્યુઆરી ૨૦૨૭",
-          time: "બપોરે ૧૨:૦૦ વાગ્યે",
+          time: "સવારે ૧૧:૦૦ વાગ્યે",
           place: "ધીરુભાઈ અંબાણી મેમોરિયલની સામે, ચોરવાડ-ખેરા રોડ, ચોરવાડ, જૂનાગઢ",
           dressCode: "ગુલાબી રંગના વસ્ત્રો",
           color: "#e75480",
@@ -1277,19 +1277,20 @@
     updateCountdown();
     setInterval(updateCountdown, 1000);
 
-    // Generic Swipe Carousel Helper
-    function initCarousel(trackId, dotsId, wrapId, count, prevId, nextId) {
+    // Generic Swipe Carousel Helper (with auto-swipe)
+    function initCarousel(trackId, dotsId, wrapId, count, prevId, nextId, autoMs = 3500) {
       const track = document.getElementById(trackId);
       const dotsWrap = document.getElementById(dotsId);
       const wrap = document.getElementById(wrapId);
       let idx = 0;
+      let timer = null;
 
       for (let i = 0; i < count; i++) {
         const d = document.createElement("button");
         d.type = "button";
         d.className = "dot" + (i === 0 ? " active" : "");
         d.setAttribute("aria-label", `સ્લાઇડ ${i + 1}`);
-        d.addEventListener("click", () => go(i));
+        d.addEventListener("click", () => { go(i); resetTimer(); });
         dotsWrap.appendChild(d);
       }
 
@@ -1299,17 +1300,44 @@
         Array.from(dotsWrap.children).forEach((el, i) => el.classList.toggle("active", i === idx));
       }
 
-      if (prevId) document.getElementById(prevId).addEventListener("click", () => go(idx - 1));
-      if (nextId) document.getElementById(nextId).addEventListener("click", () => go(idx + 1));
+      function startTimer() {
+        if (!autoMs || count <= 1) return;
+        stopTimer();
+        timer = setInterval(() => go(idx + 1), autoMs);
+      }
+
+      function stopTimer() {
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      }
+
+      function resetTimer() {
+        stopTimer();
+        startTimer();
+      }
+
+      if (prevId) document.getElementById(prevId).addEventListener("click", () => { go(idx - 1); resetTimer(); });
+      if (nextId) document.getElementById(nextId).addEventListener("click", () => { go(idx + 1); resetTimer(); });
 
       let startX = null;
-      wrap.addEventListener("touchstart", e => { startX = e.touches[0].clientX; }, { passive: true });
+      wrap.addEventListener("touchstart", e => {
+        startX = e.touches[0].clientX;
+        stopTimer();
+      }, { passive: true });
       wrap.addEventListener("touchend", e => {
         if (startX === null) return;
         const dx = e.changedTouches[0].clientX - startX;
         if (Math.abs(dx) > 40) go(idx + (dx < 0 ? 1 : -1));
         startX = null;
+        startTimer();
       }, { passive: true });
+
+      wrap.addEventListener("mouseenter", stopTimer);
+      wrap.addEventListener("mouseleave", startTimer);
+
+      startTimer();
     }
 
     // Build Event Cards
