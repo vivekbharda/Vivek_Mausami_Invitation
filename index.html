@@ -506,90 +506,7 @@
       color: var(--wine);
     }
 
-    /* Section 3: Festivities Sticky One-by-One Scroll Deck */
-    #festivities {
-      padding-bottom: 24px;
-    }
-    .events-scroll-track {
-      position: relative;
-      /* height is set dynamically in JS based on number of events */
-    }
-    .events-sticky-viewport {
-      position: sticky;
-      top: 0;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 64px 0 24px;
-    }
-    .events-card-stage {
-      position: relative;
-      width: 100%;
-      min-height: 365px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .event-step {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      transform: translateY(36px) scale(0.95);
-      pointer-events: none;
-      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: opacity, transform;
-    }
-    .event-step.is-prev {
-      opacity: 0;
-      transform: translateY(-36px) scale(0.95);
-    }
-    .event-step.is-next {
-      opacity: 0;
-      transform: translateY(36px) scale(0.95);
-    }
-    .event-step.is-active {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      pointer-events: auto;
-      z-index: 2;
-    }
-    .event-step .event-card {
-      width: 100%;
-      border-color: var(--gold-light);
-      box-shadow: 0 18px 40px rgba(110, 31, 47, 0.2);
-    }
-    .event-step-badge {
-      display: inline-block;
-      margin-bottom: 8px;
-      padding: 3px 12px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: var(--wine);
-      background: rgba(255, 250, 244, 0.88);
-      border: 1px solid rgba(201, 161, 90, 0.65);
-    }
-    .events-progress-dots {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 18px;
-    }
-    .events-progress-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: rgba(110, 31, 47, 0.22);
-      transition: all 0.3s ease;
-    }
-    .events-progress-dot.active {
-      width: 24px;
-      background: var(--wine);
-    }
+    /* Section 3: Festivities Carousel */
     .carousel-wrap {
       position: relative;
       overflow: hidden;
@@ -957,16 +874,19 @@
       <div class="countdown-line" id="countdown-el">ગણતરી થઈ રહી છે...</div><br/>
     </section>
 
-    <!-- 3. Wedding Festivities (Sticky one-by-one scroll-replace card) -->
+    <!-- 3. Wedding Festivities (6 Gujarati cards) -->
     <section id="festivities">
-      <div class="events-scroll-track" id="events-scroll-track">
-        <div class="events-sticky-viewport">
-          <h2 class="section-title">લગ્ન પ્રસંગો</h2>
-          <p class="section-sub">એક પછી એક પ્રસંગ જોવા માટે નીચે સ્ક્રોલ કરો</p>
-          <div class="events-card-stage" id="event-stack"></div>
-          <div class="events-progress-dots" id="events-progress-dots" aria-hidden="true"></div>
-        </div>
+      <h2 class="section-title">લગ્ન પ્રસંગો</h2>
+      <p class="section-sub">ડાબે કે જમણે સ્વાઈપ કરો</p>
+
+      <div class="carousel-wrap" id="event-carousel-wrap">
+        <div class="carousel-track" id="event-track"></div>
       </div>
+      <div class="nav-btns">
+        <button type="button" class="icon-btn" id="event-prev" aria-label="પાછળ">‹</button>
+        <button type="button" class="icon-btn" id="event-next" aria-label="આગળ">›</button>
+      </div>
+      <div class="carousel-dots" id="event-dots"></div>
     </section>
 
     <!-- 4. Our Story -->
@@ -1435,26 +1355,15 @@
       }
     }
 
-    // Build Event Cards as a sticky one-by-one scroll-replace deck
-    const eventTrackEl = document.getElementById("events-scroll-track");
-    const eventStack = document.getElementById("event-stack");
-    const progressDotsWrap = document.getElementById("events-progress-dots");
-    const eventSteps = [];
-    const progressDots = [];
-    const totalEvents = CONFIG.functions.length;
-
-    // Give each event ~70vh of scroll distance
-    eventTrackEl.style.height = `${Math.max(1, totalEvents) * 70 + 30}vh`;
-
-    CONFIG.functions.forEach((fn, index) => {
-      const step = document.createElement("article");
-      step.className = "event-step" + (index === 0 ? " is-active" : " is-next");
-      step.dataset.index = String(index);
-      step.innerHTML = `
+    // Build Event Cards
+    const eventTrack = document.getElementById("event-track");
+    CONFIG.functions.forEach(fn => {
+      const slide = document.createElement("div");
+      slide.className = "event-slide";
+      slide.innerHTML = `
         <div class="event-card">
           <div class="event-scene">${getSceneSvg(fn.scene)}</div>
           <div class="event-body">
-            <div class="event-step-badge">પ્રસંગ ${index + 1} / ${totalEvents}</div>
             <div class="event-name">${fn.name}</div>
             <div class="event-meta">
               <div><strong>${fn.dayDate}</strong></div>
@@ -1468,42 +1377,9 @@
           </div>
         </div>
       `;
-      eventStack.appendChild(step);
-      eventSteps.push(step);
-
-      const dot = document.createElement("span");
-      dot.className = "events-progress-dot" + (index === 0 ? " active" : "");
-      progressDotsWrap.appendChild(dot);
-      progressDots.push(dot);
+      eventTrack.appendChild(slide);
     });
-
-    let currentEventIndex = 0;
-    function setActiveEvent(nextIdx) {
-      const clamped = Math.max(0, Math.min(totalEvents - 1, nextIdx));
-      if (clamped === currentEventIndex) return;
-      currentEventIndex = clamped;
-      eventSteps.forEach((step, i) => {
-        step.classList.toggle("is-active", i === currentEventIndex);
-        step.classList.toggle("is-prev", i < currentEventIndex);
-        step.classList.toggle("is-next", i > currentEventIndex);
-      });
-      progressDots.forEach((dot, i) => {
-        dot.classList.toggle("active", i === currentEventIndex);
-      });
-    }
-
-    function updateEventOnScroll() {
-      const rect = eventTrackEl.getBoundingClientRect();
-      const scrollable = Math.max(1, eventTrackEl.offsetHeight - window.innerHeight);
-      const passed = Math.max(0, Math.min(scrollable, -rect.top));
-      const progress = passed / scrollable;
-      const targetIdx = Math.min(totalEvents - 1, Math.floor(progress * totalEvents));
-      setActiveEvent(targetIdx);
-    }
-
-    window.addEventListener("scroll", updateEventOnScroll, { passive: true });
-    window.addEventListener("resize", updateEventOnScroll);
-    updateEventOnScroll();
+    initCarousel("event-track", "event-dots", "event-carousel-wrap", CONFIG.functions.length, "event-prev", "event-next", SLIDER_AUTO_MS);
 
     // Build Our Story Cards
     const storyTrack = document.getElementById("story-track");
